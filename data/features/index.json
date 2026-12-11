@@ -1,0 +1,45 @@
+{
+  "shape": [
+    31779,
+    2,
+    8,
+    64
+  ],
+  "array_sha256": "65f59f287d20af454830061120fc9fe96d43d5807a9c09fb6ffd1ed1c47a8ffd",
+  "manifest_sha256": "cbbd56740803bce7f7fbde63f68c0900286f8171cc8bf63588bed6a0638bb1a9",
+  "config_sha256": "65679fc19fdfe90090600202ff651a83e35484894048343364415ad2c9e9f058",
+  "parts": [
+    {
+      "name": "00000.npz",
+      "sha256": "eca200d49f08dd2da763cbf83daca15004b1de9058f7b992f1c63ea89b077d6a"
+    },
+    {
+      "name": "04000.npz",
+      "sha256": "1ffe7a5cfa57363fca04647cdd013e8dbb23f6d9136c26833190c26193370b88"
+    },
+    {
+      "name": "08000.npz",
+      "sha256": "b277ada3926198d14db51cd23587f03e94464c70182427d2e02f8a759103110b"
+    },
+    {
+      "name": "12000.npz",
+      "sha256": "627c9a761745040c0d74637decc7d73ec033df2e288224a95b449c660709defb"
+    },
+    {
+      "name": "16000.npz",
+      "sha256": "0e8ff4f2f9ef0176f250bb230b33324018857273745fb5a990dfc7d0ea24228c"
+    },
+    {
+      "name": "20000.npz",
+      "sha256": "e029d3d5fb390f240929c1a3daa0ae528a73f884d0d0854f7617c05d30e4ffb4"
+    },
+    {
+      "name": "24000.npz",
+      "sha256": "6e348c0a455a8b67e7155d37285cdb946cdf09cf47ed577f1252d7efaa94c893"
+    },
+    {
+      "name": "28000.npz",
+      "sha256": "b54b70091196b7743cc9eed4abf3163b0482025ba7e65f219f03a317a9b513f9"
+    }
+  ]
+}

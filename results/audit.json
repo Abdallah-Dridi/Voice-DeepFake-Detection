@@ -1,0 +1,25 @@
+{
+  "clips": 31779,
+  "labels": {
+    "bona-fide": 19963,
+    "spoof": 11816
+  },
+  "speakers": 54,
+  "subtypes": {
+    "FLOAT": 31779
+  },
+  "seconds": {
+    "count": 31779.0,
+    "mean": 4.287800174643633,
+    "std": 3.3492264326671335,
+    "min": 0.4380625,
+    "25%": 2.112,
+    "50%": 3.2720625,
+    "75%": 5.2790625,
+    "max": 24.991
+  },
+  "cross_split_hash_groups": 0,
+  "excluded": 0,
+  "elapsed_seconds": 493.4039029160049,
+  "split_id": "cbbd56740803bce7f7fbde63f68c0900286f8171cc8bf63588bed6a0638bb1a9"
+}

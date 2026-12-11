@@ -1,0 +1,7 @@
+{
+  "sample_rate": 16000, "phone_rate": 8000, "passband_hz": [300,3400],
+  "butter_order": 4, "kaiser_beta": 5.0, "frame": 256, "bands": 32, "segments": 8,
+  "power_floor": 1e-10, "split_seed": 42, "seeds": [17,43], "batch": 128,
+  "epochs": 18, "pilot_epochs": 6, "pilot_clips": 4096, "phone_probability": 0.5,
+  "hidden": [32,16], "learning_rate": 0.001, "alpha": 0.0001
+}
