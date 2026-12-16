@@ -1,5 +1,7 @@
 """Optional rebuild of the two sets of audio features from the original ZIP."""
 
+from hashlib import sha256
+from itertools import permutations
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -41,23 +43,86 @@ def extract_features(audio):
     return np.stack([np.concatenate([part.mean(0), part.std(0)]) for part in parts])
 
 
-def audio_pair(source):
+def read_audio(source):
     audio, rate = sf.read(source, dtype="float32")
-    if rate != 16000 or audio.ndim != 1 or len(audio) < 2048:
+    if not np.isfinite(audio).all() or rate != 16000 or audio.ndim != 1 or len(audio) < 2048:
         raise ValueError("Expected mono 16 kHz audio with at least 2048 samples")
-    return np.stack([extract_features(audio), extract_features(simulate_phone(audio))])
+    return audio
+
+
+def speaker_split(clips):
+    """Recreate the original shuffle and the two speaker exchanges."""
+    names = clips.speaker.drop_duplicates().sort_values().sample(frac=1, random_state=42)
+    groups = ["train"] * 38 + ["validation"] * 8 + ["test"] * 8
+    initial = dict(zip(names, groups, strict=True))
+    start = clips.speaker.map(initial)
+    counts = clips.groupby([start.rename("group"), "speaker", "label"]).size().unstack()
+    train = counts.loc["train"]
+
+    # For each possible replacement, find the largest share of either class.
+    def options(group, outgoing):
+        others = counts.loc[group].drop(outgoing)
+        scores = {}
+        for name in train.index:
+            updated = pd.concat([others, train.loc[[name]]])
+            scores[name] = (updated.max() / updated.sum()).max()
+        return scores
+
+    val = options("validation", "Bill Clinton")
+    test = options("test", "Barack Obama")
+    pairs = permutations(train.index, 2)
+    a, b = min(pairs, key=lambda pair: max(val[pair[0]], test[pair[1]]))
+    final = initial.copy()
+    final["Bill Clinton"], final[a] = "train", "validation"
+    final["Barack Obama"], final[b] = "train", "test"
+    return start, clips.speaker.map(final)
+
+
+def read_metadata(archive):
+    raw = archive.read("release_in_the_wild/meta.csv")
+    clips = pd.read_csv(BytesIO(raw)).apply(lambda col: col.str.strip())
+    members = [name for name in archive.namelist() if name.lower().endswith(".wav")]
+    names = [Path(name).name for name in members]
+    if clips.isna().any().any() or clips.eq("").any().any():
+        raise ValueError("Missing metadata")
+    if not clips.file.is_unique or sorted(names) != sorted(clips.file):
+        raise ValueError("Expected one WAV per metadata row")
+    if set(clips.label) != {"bona-fide", "spoof"} or not clips.groupby("speaker").label.nunique().eq(2).all():
+        raise ValueError("Check speaker labels")
+    return clips, members
+
+
+def rebuild():
+    # Keep the original row order even when the ZIP stores files in another order.
+    with ZipFile("release_in_the_wild.zip") as archive:
+        clips, members = read_metadata(archive)
+        _, clips["split"] = speaker_split(clips)
+        rows = dict(zip(clips.file, clips.index))
+        durations = np.zeros(len(clips))
+        features = np.empty((len(clips), 2, 8, 64), dtype="float32")
+        seen = set()
+        for number, member in enumerate(members, 1):
+            i = rows[Path(member).name]
+            audio = read_audio(BytesIO(archive.read(member)))
+            audio[audio == 0] = 0  # Treat positive and negative zero alike.
+            digest = sha256(audio.astype("<f4", copy=False).tobytes()).digest()
+            if digest in seen:
+                raise ValueError(f"Duplicate recording at {member}")
+            seen.add(digest)
+            durations[i] = len(audio) / 16000
+            features[i] = [extract_features(audio), extract_features(simulate_phone(audio))]
+            if number % 4000 == 0:
+                print(number, "recordings processed", flush=True)
+
+    clips.insert(3, "seconds", durations)
+    output = Path("rebuilt")
+    (output / "features").mkdir(parents=True, exist_ok=True)
+    clips.to_csv(output / "clips.csv", index=False)
+    for start in range(0, len(clips), 4000):
+        part = features[start:start + 4000]
+        np.savez_compressed(output / "features" / f"{start:05d}.npz", features=part)
+    print(len(seen), "unique recordings saved in rebuilt/")
 
 
 if __name__ == "__main__":
-    files = pd.read_csv("data/clips.csv").file
-    output = Path("data/features")
-    output.mkdir(exist_ok=True)
-    with ZipFile("release_in_the_wild.zip") as archive:
-        for start in range(0, len(files), 4000):
-            batch = []
-            for name in files[start:start + 4000]:
-                wav = archive.read("release_in_the_wild/" + name)
-                batch.append(audio_pair(BytesIO(wav)))
-            path = output / f"{start:05d}.npz"
-            np.savez_compressed(path, features=np.stack(batch))
-            print("Saved", path)
+    rebuild()
